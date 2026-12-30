@@ -1,1 +1,44 @@
+ICONOS
 
+Guarda aquí los iconos en PNG de 512 px, con el nombre exacto de esta lista
+(minúsculas, sin tildes). La web los usa sola. Mientras falte alguno, sale el
+dibujo provisional, así que puedes subirlos poco a poco.
+
+PAQUETE "ANIMALS" (animals-149)
+loro.png        leon.png        raton.png       rana.png        vaca.png
+mono.png        perro.png       pato.png        lobo.png        jirafa.png
+mariposa.png    canguro.png     zorro.png       rinoceronte.png serpiente.png
+cerdo.png       ciervo.png      elefante.png    gorila.png      koala.png
+paloma.png      caballo.png     conejo.png      cabra.png       tigre.png
+cocodrilo.png   gato.png        buho.png        oveja.png
+
+Ojo: el icono que se llama "rayo" en este paquete puede ser el pez raya.
+Para rayo.png usa "trueno", del paquete "Nature and animals".
+
+PAQUETE "VEHICLES TRANSPORTS" (vehicles-transports-2)
+bicicleta.png   helicoptero.png tractor.png     cohete.png      tranvia.png
+camion.png      (camión de reparto)
+coche.png       (cualquiera de los que se llaman "coche")
+autobus.png     (autobús escolar)
+tren.png        (aparece como "entrenar")
+barco.png       (velero)
+
+PAQUETE "NATURE AND ANIMALS" (nature-and-animals-2)
+caracol.png     girasol.png     pajaro.png      seta.png        luna.png
+flor.png        manzana.png     arbol.png
+rayo.png        (aparece como "trueno")
+
+NO ESTÁN EN LOS TRES PAQUETES (palabras de dislalias)
+pera, toro, corona, tijeras, vela, sol, torre, guitarra, regalo, rosa, reloj,
+robot, silla, oso, casa, queso, sandia, semaforo, estrella, bolsa, zapato,
+cereza, taza, pez, lapiz, zumo, zanahoria, corazon, pelota, limon, cama, boca,
+plato, globo, fresa, libro
+
+"oso" y "pez" están en "Nature and animals" (como "oso" y "pescado"), por si
+quieres usar esos.
+
+LICENCIA
+Con la cuenta gratuita hay que citar al autor. La web añade sola el crédito
+"Iconos diseñados por Magnific desde www.flaticon.es" al pie de la biblioteca
+cuando encuentra jirafa.png, tractor.png o girasol.png. Si añades iconos de
+otro autor, hay que citarlo también.
