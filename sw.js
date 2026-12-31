@@ -1,5 +1,5 @@
 /* Permite usar la app sin conexión. Con internet siempre busca la versión nueva */
-const CACHE='escape-rooms-1';
+const CACHE='escape-rooms-2';
 const BASE=['./','index.html','estilos.css','faro.js','aventuras.js','aventuras-b.js','retos.js','motor.js','manifest.webmanifest','app/icono-192.png'];
 const LETRAS='https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,700;1,700&family=Lexend:wght@400;500;600;700&display=swap';
 const esLetra=u=>/fonts\.(googleapis|gstatic)\.com$/.test(new URL(u).hostname);
