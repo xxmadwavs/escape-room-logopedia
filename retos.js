@@ -3,7 +3,7 @@
 const azar=t=>{let h=1779033703;for(const c of t)h=Math.imul(h^c.charCodeAt(0),3432918353),h=h<<13|h>>>19;return ()=>{h=h+0x6D2B79F5|0;let x=Math.imul(h^h>>>15,1|h);x=x+Math.imul(x^x>>>7,61|x)^x;return ((x^x>>>14)>>>0)/4294967296}};
 const mezcla=(xs,r)=>{xs=[...xs];for(let i=xs.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[xs[i],xs[j]]=[xs[j],xs[i]]}return xs};
 const entre=(a,b,r)=>a+Math.floor(r()*(b-a+1));
-const banda=()=>av().cur[0]>6?2:av().cur[0]>2?1:0;
+const banda=()=>av().bd??(av().cur[0]>6?2:av().cur[0]>2?1:0);
 
 /* ---------- Bancos de palabras y preguntas ---------- */
 /* La opción correcta va primera. Una raya significa «sin letra» */
@@ -11,6 +11,8 @@ const LETRAS=[
  ['ca[b|v]allo','[v|b]entana','a[h|–]ora','ca[rr|r]etera','ca[mp|np]o','so[mb|nb]rero','[ge|je]lado','[gui|gi]tarra','[que|ce]so','[h|–]ormiga','[ll|y]uvia','[y|ll]ogur','ga[ll|y]ina','[ci|qui]ne','[za|sa]pato','lá[mp|np]ara','ti[mb|nb]re','[h|–]uevo','reco[ger|jer]','e[j|g]ercicio','[b|v]arco','jo[y|ll]a','ci[güe|gue]ña','á[gui|gi]la','a[z|c]úcar','in[v|b]ierno','[h|–]ospital','[z|s]orro','[ll|y]ave'],
  ['a[h|–]orro','al[h|–]aja','ca[v|b]erna','absor[b|v]er','mo[v|b]er','e[x|s]plicar','e[s|x]pléndido','e[x|s]traño','equipa[je|ge]','prote[ger|jer]','te[j|g]er','cru[j|g]ir','exi[g|j]ente','[h|–]umedad','in[h|–]alar','a[y|ll]udar','ha[ll|y]azgo','de[s|–]hielo','o[b|v]servar','ad[v|b]ertir','sa[b|v]iduría','[h|–]allar','reba[ñ|n]o','a[cc|c]ión','dire[cc|c]ión','rela[c|cc]ión','obje[t|ct]o','a[d|b]quirir'],
  ['ex[h|–]austo','ex[u|hu]berante','pre[v|b]er','pro[v|b]eer','reivin[d|t]icar','in[h|–]erente','absten[c|s]ión','exten[s|c]ión','ob[sc|c]eno','vicisitu[d|z]','inha[l|ll]ar','ad[h|–]erir','aprehen[s|c]ión','extran[j|g]ero','conta[g|j]io','ob[j|g]eción','e[x|s]pectativa','espe[c|x]ial','e[s|x]pontáneo','ele[g|j]ía','inflama[c|cc]ión','infra[cc|c]ión','exha[l|ll]ar','convi[cc|c]ión','suje[c|cc]ión','de[v|b]astador','alb[e|a]drío','perspi[c|cc]az']];
+/* Palabras más sencillas para 1.er ciclo */
+const LETRAS_1=['[g|j]ato','pe[rr|r]o','[c|z]asa','[r|rr]ana','[qu|c]eso','ca[m|n]a','[ll|y]ave','ni[ñ|n]o','[z|s]apato','[c|qu]oche','to[rr|r]e','ga[ll|y]o','[j|g]arra','á[r|rr]bol','[b|v]oca','[v|b]aca','[h|–]ada','le[ch|g]e'],VISUAL_1=['sapo','bota','dado','luna','pato','mesa','lobo','pelo','nube','gato','sopa','pino','bola','dedo','rama','nido'];
 const VISUAL=[
  ['plato','blusa','grifo','tronco','dedo','brazo','globo','fruta','piedra','cuadro','sombra','flecha','trampa','libro','puerta','barco','planta','cristal','bloque','estrella'],
  ['cerradura','sospecha','despacho','contraste','investigar','fragmento','instrumento','declaración','biblioteca','carpintero','desorden','estructura','descubrir','problema','transporte','explosión','escondite','prudente','distraído','imprevisto'],
@@ -44,11 +46,11 @@ function serie(p,n,k,i,r){
    return {rej:g.map(([m,h])=>({h,n:m})),ok:t,con,sol:g[t][0]+'.'}}));
  }
  if(b===4){
-  const w=mezcla(VISUAL[bd],z);
+  const w=mezcla(p.c?VISUAL[bd]:VISUAL_1,z);
   if(z()<.5)return S_('Busca la palabra igual al modelo',['Tapáis la palabra y la descubrís poco a poco.','Comparáis letra a letra.'],w.slice(0,6).map(m=>{const v=new Set([m]);for(let t=0;v.size<[3,4,5][n-1]&&t<200;t++){const i=entre(1,m.length-2,z),e=m.split('');const x={b:'d',d:'b',p:'q',m:'n',n:'m',l:'t',t:'l',a:'e',e:'a',o:'u',u:'o',r:'l',s:'c'};if(z()<.5)[e[i],e[i+1]]=[e[i+1],e[i]];else if(x[e[i]])e[i]=x[e[i]];else continue;v.add(e.join(''))}const op=mezcla([...v],z);return {q:m,op,ok:op.indexOf(m),con:'Lee el modelo, busca la palabra igual y léela en voz alta.',sol:m+'.'}}),1);
   return S_('Ordena las letras',['Dices la primera letra.','Dices qué significa la palabra.'],w.filter(m=>!['barco','grifo'].includes(m)&&m.length<=[6,8,11][Math.min(2,n-1+bd)]).slice(0,4).map(m=>{let l;do l=mezcla(m,z);while(l.join('')===m);return {q:l.join(' · '),oral:'Escríbela en el folio.',con:'Ordena las letras en el folio y lee la palabra.',sol:m+'.',mod:m}}),1);
  }
- return S_('¿Qué letra falta?',['Dices la palabra despacio, exagerando el sonido.','Buscáis otra palabra de la misma familia.'],mezcla(LETRAS[bd],z).slice(0,[6,7,8][n-1]).map(x=>{const [,a,o,c]=x.match(/^(.*)\[(.*)\](.*)$/),l=o.split('|'),op=mezcla(l,z).map(y=>y==='–'?'ninguna':y),bien=a+l[0].replace('–','')+c;return {q:a+'__'+c,op,ok:op.indexOf(l[0]==='–'?'ninguna':l[0]),con:'Elige qué falta y escribe la palabra entera en el folio.',sol:bien+'.',mod:bien}}),1);
+ return S_('¿Qué letra falta?',['Dices la palabra despacio, exagerando el sonido.','Buscáis otra palabra de la misma familia.'],mezcla(p.c?LETRAS[bd]:LETRAS_1,z).slice(0,[6,7,8][n-1]).map(x=>{const [,a,o,c]=x.match(/^(.*)\[(.*)\](.*)$/),l=o.split('|'),op=mezcla(l,z).map(y=>y==='–'?'ninguna':y),bien=a+l[0].replace('–','')+c;return {q:a+'__'+c,op,ok:op.indexOf(l[0]==='–'?'ninguna':l[0]),con:'Elige qué falta y escribe la palabra entera en el folio.',sol:bien+'.',mod:bien}}),1);
 }
 const bancosTDL=()=>S.av==='faro'?2:bancos()[2]?2:1;
 

@@ -52,30 +52,30 @@ function reto(k,g){
  if(S.av==='faro'){const r=retoFaro(k,g);return S.ver&&g.v!=='A'?{...r,...FARO_B[g.v][k](g.n-1)}:r}
  if(g.v!=='A')return bancos()[g.b][k][g.q];
  const r=retoFaro(av().tests[k].A,g);
- return {...r,ti:r.ti.replace('Avanza de piedra en piedra','Mira qué hay en cada bandeja').replace('Una frase por escalón','Una frase para cada dibujo'),con:r.con.replace(/^Para avanzar, d/,'D').replace('piedra','bandeja').replace(' Cada frase sube un escalón.','')};
+ return {...r,ti:r.ti.replace('Avanza de piedra en piedra','Mira qué hay en cada '+(av().hueco||'bandeja')).replace('Una frase por escalón','Una frase para cada dibujo'),con:r.con.replace(/^Para avanzar, d/,'D').replace('piedra',av().hueco||'bandeja').replace(' Cada frase sube un escalón.','')};
 }
 
 /* ---------- Código de recuperación ---------- */
 const AB='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 function haceCodigo(){
- let x=BigInt(S.ver||0);const m=(k,v)=>{x=x*BigInt(k)+BigInt(v)};
+ const ix=IDS.indexOf(S.av);let x=BigInt((S.ver||0)+2*Math.floor(ix/6));const m=(k,v)=>{x=x*BigInt(k)+BigInt(v)};
  for(let i=0;i<4;i++){const p=S.pl[i]||{p:0,f:0,n:1,c:0};m(6,p.p);m(7,p.f);m(3,p.n-1);m(9,p.c)}
- m(4,S.pl.length-1);m(3,[45,60,0].indexOf(S.min));m(6,IDS.indexOf(S.av));m(64,TODAS().reduce((a,k,i)=>a+(S.done[k]?2**i:0),0));m(31,Number(x%31n));
+ m(4,S.pl.length-1);m(3,[45,60,0].indexOf(S.min));m(6,ix%6);m(64,TODAS().reduce((a,k,i)=>a+(S.done[k]?2**i:0),0));m(31,Number(x%31n));
  let s='';for(let i=0;i<12;i++){s=AB[Number(x%32n)]+s;x/=32n}return s.replace(/(...)(?=.)/g,'$1-');
 }
 function leeCodigo(t){
  t=t.toUpperCase().replace(/[^A-Z0-9]/g,'');if(t.length!==12)return null;
  let x=0n;for(const c of t){const i=AB.indexOf(c);if(i<0)return null;x=x*32n+BigInt(i)}
  const s=m=>{const r=Number(x%BigInt(m));x/=BigInt(m);return r},ch=s(31);if(Number(x%31n)!==ch)return null;
- const d=s(64),a=IDS[s(6)],min=[45,60,0][s(3)],n=s(4)+1,pl=[];
+ const d=s(64),a6=s(6),min=[45,60,0][s(3)],n=s(4)+1,pl=[];
  for(let i=0;i<4;i++){const c=s(9),nv=s(3)+1,f=s(7),p=s(6);pl.unshift({p,f,n:nv,c})}
- if(x>1n)return null;
- const ver=Number(x),done={};[...PRI(AVS[a]),...EXT(AVS[a])].forEach((k,i)=>{if(d>>i&1)done[k]=[]});
+ const a=IDS[a6+6*Number(x>>1n)];if(!a)return null;
+ const ver=Number(x&1n),done={};[...PRI(AVS[a]),...EXT(AVS[a])].forEach((k,i)=>{if(d>>i&1)done[k]=[]});
  return {...nuevo(),on:true,g:libre(),av:a,ver,scr:'capitulo',pl:pl.slice(0,n),min,done,z:S.z};
 }
 
 /* ---------- Portadas: un recorte de cada sala (x y ancho alto) y sus dos tonos ---------- */
-const PORT={faro:['640 60 520 560','#7d2a1f','#a63d2b','#0f3d43'],pan:['590 90 560 600','#7a4a12','#a0661f'],museo:['330 230 460 470','#3a2d73','#54449a'],boreal:['60 80 700 480','#12394d','#1f5a75'],caso:['290 40 540 560','#153f36','#245f52'],prensa:['310 60 520 540','#2f3d3b','#4b5f5b']};
+const PORT={faro:['640 60 520 560','#7d2a1f','#a63d2b','#0f3d43'],pan:['590 90 560 600','#7a4a12','#a0661f'],museo:['330 230 460 470','#3a2d73','#54449a'],boreal:['60 80 700 480','#12394d','#1f5a75'],caso:['290 40 540 560','#153f36','#245f52'],prensa:['310 60 520 540','#2f3d3b','#4b5f5b'],submarino:['','#12495a','#23697a'],arbol:['','#6a3b22','#8a5530'],tren:['','#5a2433','#7d2a3a'],teatro:['','#6d1720','#96242e']};
 for(const k of IDS)AVS[k].vis='0 40 1180 600';
 const tono=k=>`--c1:${PORT[k][1]};--c2:${PORT[k][2]};--c3:${PORT[k][3]||PORT[k][1]}`;
 const vista=(k,vb)=>AVS[k].room.replace(/<svg [^>]*>/,`<svg viewBox="${vb}" preserveAspectRatio="xMidYMid slice" aria-hidden="true">`);
@@ -89,7 +89,8 @@ const doble=(pag,capa='')=>`<section class="escena lee">${fondo(S.av,'cine')}${c
 const b=(a,t,c='',x='')=>`<button type="button" data-a="${a}" class="${c}" ${x}>${t}</button>`;
 const fichas=(ids,t)=>ids.map(i=>ficha(i,t)).join(''), nombres=ids=>ids.map(i=>FICHA[i][0]).join(' y ');
 const neg='style="font-weight:600"';
-const visibles=()=>IDS.filter(k=>{const a=AVS[k];return F.c.every(x=>a.cur.includes(x))&&F.p.every(x=>a.perf.includes(x))&&F.n.every(x=>a.niv.includes(x))});
+const ORDEN=[...IDS].sort((x,y)=>AVS[x].cur[0]-AVS[y].cur[0]);
+const visibles=()=>ORDEN.filter(k=>{const a=AVS[k];return F.c.every(x=>a.cur.includes(x))&&F.p.every(x=>a.perf.includes(x))&&F.n.every(x=>a.niv.includes(x))});
 const guardadas=()=>Object.values(L).sort((x,y)=>y.d-x.d), dia=p=>new Date(p.d).toLocaleDateString('es-ES',{day:'numeric',month:'long'});
 const V={
  biblio:()=>{
@@ -261,6 +262,7 @@ function pinta(){
  if(S.cur&&S.cur.i>turnos().length)S.cur.i=0;
  if((S.scr==='prueba'||S.scr==='pieza')&&!S.cur)S.scr='sala';
  app.style.cssText=tono(S.av);app.innerHTML=tx((V[S.scr]||V.biblio)());traza();guarda();despierta();
+ $('.mini.on')?.scrollIntoView({block:'nearest',inline:'center'});
  if(a)[...app.querySelectorAll('button,select')].find(e=>e.dataset.a===a||e.id===a)?.focus({preventScroll:true});
 }
 document.addEventListener('click',e=>{const t=e.target.closest('[data-a]');if(!t||t.disabled)return;const [f,...x]=t.dataset.a.split(':');ACC[f]?.(...x)});
