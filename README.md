@@ -10,6 +10,7 @@ Web estática para usar en sesión con una tablet. No necesita base de datos ni 
 - `aventuras.js`: textos, ejercicios y salas (versión A).
 - `aventuras-b.js`: ejercicios, finales y palabras de la versión B.
 - `aventuras-2.js`: El submarino dormido, La casa del árbol, El tren de medianoche y El teatro vacío, con sus dos versiones y sus candados.
+- `misiones.js`: misiones largas de cada prueba, textos con preguntas y listas de palabras.
 - `retos.js`: series de ejercicios al azar y retos de candado (palabras, preguntas y mensajes).
 - `faro.js`: dibujos y pruebas de «El faro apagado» y palabras por sonido.
 - `iconos/`: iconos en PNG. La lista de nombres está en `iconos/LEEME.txt`.
