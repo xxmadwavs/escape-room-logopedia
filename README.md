@@ -19,6 +19,15 @@ Web estática para usar en sesión con una tablet. No necesita base de datos ni 
 2. En **Settings → Pages**, elige **Deploy from a branch**, rama `main` y carpeta `/ (root)`.
 3. Espera un par de minutos y abre la dirección que aparece ahí.
 
+## Instalar en la tablet
+
+- **Android (Chrome):** abre la web y pulsa «Instalar en la tablet». Si no aparece, menú ⋮ → «Instalar aplicación» o «Añadir a pantalla de inicio».
+- **iPad (Safari):** botón Compartir → «Añadir a pantalla de inicio».
+
+Ábrela una vez con internet antes de usarla sin conexión. Los iconos de `iconos/` se guardan la primera vez que se ven.
+
+- `sw.js` y `manifest.webmanifest`: hacen que funcione como app. `app/`: su icono.
+
 ## Privacidad
 
 No se guardan nombres ni datos en internet. Las partidas quedan solo en el navegador de la tablet.

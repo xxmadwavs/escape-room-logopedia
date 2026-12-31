@@ -81,6 +81,7 @@ const tono=k=>`--c1:${PORT[k][1]};--c2:${PORT[k][2]};--c3:${PORT[k][3]||PORT[k][
 const vista=(k,vb)=>AVS[k].room.replace(/<svg [^>]*>/,`<svg viewBox="${vb}" preserveAspectRatio="xMidYMid slice" aria-hidden="true">`);
 const cubierta=k=>`<span class="cub" style="${tono(k)}">${vista(k,PORT[k][0])}<span>${AVS[k].t}</span></span>`;
 const LUNA='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.500A8.500 8.500 0 0 1 9.500 4 8.500 8.500 0 1 0 20 14.500z"/></svg>',SOL='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.500"/><path d="M12 2v2.500M12 19.500V22M2 12h2.500M19.500 12H22M5 5l1.700 1.700M17.300 17.300L19 19M19 5l-1.700 1.700M6.700 17.300L5 19"/></svg>';
+let instalar=null;
 const TEMA='escape-tema';try{if(localStorage.getItem(TEMA)==='noche')document.documentElement.classList.add('noche')}catch(e){}
 const doble=(pag,capa='')=>`<section class="lee">${capa}<div class="abierto"><div class="lam">${vista(S.av,PORT[S.av][0])}</div><div class="pag">${pag}</div></div></section>`;
 
@@ -94,7 +95,7 @@ const V={
   const chips=(k,xs,off=0)=>`<div class="fila">${xs.map((t,i)=>b(`filtra:${k}:${i+off}`,t,F[k].includes(i+off)?'si':'',`aria-pressed="${F[k].includes(i+off)}"`)).join('')}</div>`;
   const g=Object.values(L).sort((x,y)=>y.d-x.d), dia=p=>new Date(p.d).toLocaleDateString('es-ES',{day:'numeric',month:'long'}), de=p=>AVS[p.av||'faro'].t+(p.ver?' (B)':'');
   const u=g[0], dk=u?u.av||'faro':IDS[new Date().getDate()%IDS.length], da=AVS[dk];
-  return `<section class="bib"><header class="top"><span class="logo">Escape <em>Rooms</em></span>${b('codigo','Tengo un código')}${b('noche',document.documentElement.classList.contains('noche')?SOL:LUNA,'ico','aria-label="Cambiar entre claro y noche"')}</header><main>
+  return `<section class="bib"><header class="top"><span class="logo">Escape <em>Rooms</em></span>${instalar?b('instala','Instalar en la tablet','si'):''}${b('codigo','Tengo un código')}${b('noche',document.documentElement.classList.contains('noche')?SOL:LUNA,'ico','aria-label="Cambiar entre claro y noche"')}</header><main>
   <div class="hola"><h1>¿Qué historia <em>abrimos</em> hoy?</h1><p>Seis aventuras de logopedia para jugar, hablar, leer y escribir. Para una persona o un grupo de hasta cuatro.</p></div>
   <div class="panel"><div class="dest" style="${tono(dk)}"><div class="vista">${vista(dk,da.vis)}</div><div class="txt">${u?`<p class="peq">Partida a medias, ${dia(u)}</p><h2>${de(u)}</h2><div class="fila"><b ${neg}>Grupo ${u.g}</b>${fichas(u.pl.map((_,i)=>i),26)}<span class="peq">${hechas(u)} de 4 piezas</span></div><div class="barra"><i style="width:${hechas(u)*25}%"></i></div><div class="fila">${b('continuar:'+u.g,'Continuar','si')}${b('borra1:'+u.g,'Borrar')}</div>`:`<p class="peq">Una idea para hoy</p><h2>${da.t}</h2><p>${da.lema}</p><p class="peq">${da.edad}. ${da.tags}.</p>${b('elige:'+dk,'Preparar esta aventura','si')}`}</div></div>
   ${g.length>1?`<div class="otras">${g.slice(1).map(p=>`<div class="fila entre"><span class="fila" style="gap:6px"><b ${neg}>Grupo ${p.g}</b>${fichas(p.pl.map((_,i)=>i),24)}</span><span class="peq" style="flex:1 1 220px">${de(p)}, ${hechas(p)} de 4, ${dia(p)}</span><span class="fila">${b('continuar:'+p.g,'Continuar','si')}${b('borra1:'+p.g,'Borrar')}</span></div>`).join('')}</div>`:''}</div>
@@ -196,6 +197,7 @@ const ve=s=>{S.scr=s;limpia();pinta();scrollTo(0,0)};
 const pregunta=(t,x,bs)=>{dlg.innerHTML=tx(`<div class="col"><h2>${t}</h2>${x}<div class="fila">${bs}</div></div>`);if(!dlg.open)dlg.showModal()};
 const act=()=>reto(S.cur.k,turnos()[S.cur.i]);
 const ACC={
+ instala:async()=>{const p=instalar;instalar=null;p.prompt();await p.userChoice;pinta()},
  noche:()=>{const n=document.documentElement.classList.toggle('noche');try{localStorage.setItem(TEMA,n?'noche':'dia')}catch(e){}pinta()},filtros:()=>{U.fil=!U.fil;pinta()},
  codigo:()=>pregunta('Recuperar una partida','<p>Escribe el código que apuntaste al guardar.</p><form class="fila" id="fcod"><label for="cod" style="flex:0 1 auto">Código<input id="cod" autocomplete="off" maxlength="18" style="width:13em;text-transform:uppercase"></label><button class="si" style="align-self:flex-end">Abrir</button></form><p id="ecod" aria-live="polite"></p>',b('cierra','Cancelar')),
  filtra:(k,i)=>{i=+i;F[k]=F[k].includes(i)?F[k].filter(x=>x!==i):[...F[k],i];pinta()},sinFiltros:()=>{F={c:[],p:[],n:[]};pinta()},
@@ -257,12 +259,25 @@ function pinta(){
  document.documentElement.style.fontSize=['100%','112.5%','125%'][S.z];
  if(S.cur&&S.cur.i>turnos().length)S.cur.i=0;
  if((S.scr==='prueba'||S.scr==='pieza')&&!S.cur)S.scr='sala';
- app.style.cssText=tono(S.av);app.innerHTML=tx((V[S.scr]||V.biblio)());traza();guarda();
+ app.style.cssText=tono(S.av);app.innerHTML=tx((V[S.scr]||V.biblio)());traza();guarda();despierta();
  if(a)[...app.querySelectorAll('button,select')].find(e=>e.dataset.a===a||e.id===a)?.focus({preventScroll:true});
 }
 document.addEventListener('click',e=>{const t=e.target.closest('[data-a]');if(!t||t.disabled)return;const [f,...x]=t.dataset.a.split(':');ACC[f]?.(...x)});
 app.addEventListener('change',e=>{const s=e.target.dataset.s;if(!s)return;const [k,i]=s.split(':');S.pl[i][k]=+e.target.value;pinta()});
 document.addEventListener('submit',e=>{e.preventDefault();const n=leeCodigo($('#cod').value);if(!n){$('#ecod').textContent='Ese código no es válido. Revisa que tenga doce letras y números.';return}dlg.close();S=n;ve('capitulo')});
+/* App: instalación, uso sin conexión y pantalla encendida mientras se juega */
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();instalar=e;if(S.scr==='biblio')pinta()});
+addEventListener('appinstalled',()=>{instalar=null;if(S.scr==='biblio')pinta()});
+try{navigator.serviceWorker?.register('sw.js').catch(()=>{})}catch(e){}
+let luz=null,pide=false;
+async function despierta(){
+ const juega=S.on&&!['biblio','inicio','prep','resumen'].includes(S.scr);
+ if(!juega){luz?.release().catch(()=>{});luz=null;return}
+ if(luz||pide||document.hidden)return;pide=true;
+ try{luz=await navigator.wakeLock.request('screen');luz.addEventListener('release',()=>luz=null)}catch(e){}
+ pide=false;
+}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)despierta()});
 /* Dibujar con el dedo en el mapa */
 let dib=false;const punto=e=>{const r=$('#lz').getBoundingClientRect();return [Math.round((e.clientX-r.left)/r.width*900),Math.round((e.clientY-r.top)/r.height*420)]};
 app.addEventListener('pointerdown',e=>{if(!e.target.closest('#lz'))return;dib=true;U.tr=[punto(e)];traza()});
