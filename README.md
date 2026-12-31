@@ -4,7 +4,8 @@ Web estática para usar en sesión con una tablet. No necesita base de datos ni 
 
 ## Archivos
 
-- `index.html`: página y estilos.
+- `index.html`: página.
+- `estilos.css`: diseño. Los colores están al principio.
 - `motor.js`: biblioteca, turnos, partidas guardadas y pantallas.
 - `aventuras.js`: textos, ejercicios y salas (versión A).
 - `aventuras-b.js`: ejercicios, finales y palabras de la versión B.
