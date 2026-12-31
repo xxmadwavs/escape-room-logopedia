@@ -8,6 +8,7 @@ Web estática para usar en sesión con una tablet. No necesita base de datos ni 
 - `motor.js`: biblioteca, turnos, partidas guardadas y pantallas.
 - `aventuras.js`: textos, ejercicios y salas (versión A).
 - `aventuras-b.js`: ejercicios, finales y palabras de la versión B.
+- `retos.js`: series de ejercicios al azar y retos de candado (palabras, preguntas y mensajes).
 - `faro.js`: dibujos y pruebas de «El faro apagado» y palabras por sonido.
 - `iconos/`: iconos en PNG. La lista de nombres está en `iconos/LEEME.txt`.
 

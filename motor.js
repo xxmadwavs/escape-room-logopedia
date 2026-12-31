@@ -7,7 +7,7 @@ const IDS=Object.keys(AVS), FONDO={caso:'#86c9b6',museo:'#b3a5f0'};
 
 /* ---------- Estado: S es la partida abierta; L, las guardadas por número de grupo ---------- */
 const CLAVE='faro-apagado-v2';
-const nuevo=()=>({g:0,d:0,av:'faro',ver:0,scr:'biblio',on:false,pl:[{p:0,f:0,n:1,c:0}],min:45,done:{},cur:null,rot:0,fin:[],chU:0,z:0,oc:false});
+const nuevo=()=>({g:0,d:0,av:'faro',ver:0,sem:Math.floor(Math.random()*1e6),tm:0,scr:'biblio',on:false,pl:[{p:0,f:0,n:1,c:0}],min:45,done:{},cur:null,rot:0,fin:[],chU:0,z:0,oc:false});
 let S=nuevo(),L={},F={c:[],p:[],n:[]},U={};
 try{const x=JSON.parse(localStorage.getItem(CLAVE)),v1=x?0:JSON.parse(localStorage.getItem('faro-apagado-v1'));
  if(x){S={...S,...x.S};L=x.L||{}}else if(v1?.pl?.length)S={...S,...v1,g:v1.on?1:0}}catch(e){}
@@ -16,33 +16,39 @@ const av=()=>AVS[S.av], fin=()=>S.ver?{...av().fin,...AVB[S.av].fin}:av().fin, s
 const PRI=(a=av())=>Object.keys(a.tests).filter(k=>!a.tests[k].extra), EXT=(a=av())=>Object.keys(a.tests).filter(k=>a.tests[k].extra), TODAS=()=>[...PRI(),...EXT()];
 const hechas=(s=S)=>PRI(AVS[s.av||'faro']).filter(k=>s.done[k]).length;
 const libre=()=>{let n=1;while(L[n])n++;return n}, copia=x=>JSON.parse(JSON.stringify(x));
-const guarda=()=>{if(S.on){S.d=Date.now();L[S.g]=copia(S)}try{localStorage.setItem(CLAVE,JSON.stringify({S,L}))}catch(e){}};
+let ult=0;
+const guarda=()=>{const ya=Date.now();if(S.on){if(ult&&['sala','prueba','pieza','lampara','historia'].includes(S.scr))S.tm+=Math.min(ya-ult,240000);S.d=ya;L[S.g]=copia(S)}ult=ya;try{localStorage.setItem(CLAVE,JSON.stringify({S,L}))}catch(e){}};
+const minutos=()=>Math.max(1,Math.round(S.tm/60000))+' min';
 const cierraPartida=()=>{S={...nuevo(),z:S.z}};
 const pz=(k,a=av())=>{const x=a.pz[k][1];return x.startsWith('<span')?x:svg('0 0 60 60',x)};
 /* {uno|varios} según el número de participantes */
 const tx=h=>h.replace(/\{([^{}|]*)\|([^{}|]*)\}/g,(_,a,b)=>solo()?a:b);
 
 /* ---------- Turnos y retos ---------- */
-const rondas=()=>Math.min(4,(S.pl.length===1?3:S.pl.length===2?2:1)+(S.av!=='faro'&&S.min!==45?1:0));
+/* Turnos por persona en cada prueba, según cuántos juegan. La mitad son retos de la historia y la otra mitad, series */
+const rondas=()=>({45:[4,2,1,1],60:[6,3,2,1],0:[6,4,2,2]})[S.min][S.pl.length-1];
 const niveles=n=>[[1,2,3],[2,1,3],[3,2,1]][n-1];
 /* Qué banco de retos usa cada perfil en las aventuras nuevas */
 const bancos=()=>(S.ver?AVB[S.av]:av()).banco;
 const banco=p=>{const b=bancos();return p===3?(b[2]?2:1):p};
 function turnos(){
- const o=[],usa={};
- for(let r=0;r<rondas();r++){
+ const o=[],usa={},de=S.pl.map(()=>0),ix=Math.max(0,TODAS().indexOf(S.cur?.k));
+ for(let vu=0;vu<rondas();vu++){
   const dup={};
   S.pl.forEach((p,i)=>{
-   const n=niveles(p.n)[r%3];
+   if((vu+i+ix)%2)return o.push({ids:[i],serie:vu});
+   const r=de[i]++,n=niveles(p.n)[r%3];
    if(p.p===0){const d=dup[p.f]||0;dup[p.f]=d+1;return o.push({ids:[i],v:'A',n,f:FS[p.f],dup:(d+r)%5,c:p.c})}
    if(S.av==='faro'){
-    const v=p.p===1||p.p===3&&r===1?'B':'C',y=o.find(x=>x.r===r&&x.v===v&&x.n===n);
-    if(y){y.ids.push(i);y.c=Math.min(y.c,p.c)}else o.push({ids:[i],v,n,c:p.c,r});return}
+    const v=p.p===1||p.p===3&&r===1?'B':'C',y=o.find(x=>x.vu===vu&&x.v===v&&x.n===n);
+    if(y){y.ids.push(i);y.c=Math.min(y.c,p.c)}else o.push({ids:[i],v,n,c:p.c,vu});return}
    const b=banco(p.p),s=p.n-1,or=[0,1,2,3].slice(s).concat([0,1,2,3].slice(0,s).reverse()),u=usa[b]||=[];
    const q=or.find(x=>!u.includes(x))??or[r%4];u.push(q);o.push({ids:[i],b,q})})}
  return o;
 }
 function reto(k,g){
+ if(!g)return candado(k);
+ if(g.serie!=null)return serie(S.pl[g.ids[0]],niveles(S.pl[g.ids[0]].n)[Math.floor(g.serie/2)%3],k,g.ids[0],g.serie);
  if(S.av==='faro'){const r=retoFaro(k,g);return S.ver&&g.v!=='A'?{...r,...FARO_B[g.v][k](g.n-1)}:r}
  if(g.v!=='A')return bancos()[g.b][k][g.q];
  const r=retoFaro(av().tests[k].A,g);
@@ -102,7 +108,7 @@ const V={
  <div><h3 style="font-size:.88rem;margin-bottom:5px">Nivel</h3><div class="niv">${[1,2,3].map(n=>b(`n:${i}:${n}`,n,p.n===n?'si':'',`aria-label="Nivel ${n}" aria-pressed="${p.n===n}"`)).join('')}</div></div>
  ${S.pl.length>1?b('quita:'+i,'Quitar'):''}</div>`).join('')}</div>
  ${S.on?'':`<div class="fila"><h3>Ejercicios</h3><span class="niv">${b('ver_:0','Versión A',S.ver?'':'si',`aria-pressed="${!S.ver}"`)}${b('ver_:1','Versión B',S.ver?'si':'',`aria-pressed="${!!S.ver}"`)}</span><span class="peq">Elige la B si ya han jugado esta aventura: cambian los ejercicios y el final.</span></div>`}
- <div class="fila entre" style="align-items:flex-end"><div class="col" style="gap:8px"><h3>Duración</h3><div class="fila ops">${[[45,'45 min'],[60,'1 hora'],[0,'Varias sesiones']].map(([m,t])=>b('min:'+m,t,S.min===m?'si':'',`aria-pressed="${S.min===m}"`)).join('')}</div><p class="peq">Cuatro pruebas y el final, con ${rondas()===1?'un turno':rondas()+' turnos'} por persona en cada prueba.${S.min!==45&&EXT().length?' Además, dos pruebas extra.':''}${S.min===0?' Se guarda después de cada pieza.':''}</p></div>
+ <div class="fila entre" style="align-items:flex-end"><div class="col" style="gap:8px"><h3>Duración</h3><div class="fila ops">${[[45,'45 min'],[60,'1 hora'],[0,'Varias sesiones']].map(([m,t])=>b('min:'+m,t,S.min===m?'si':'',`aria-pressed="${S.min===m}"`)).join('')}</div><p class="peq">Cuatro pruebas y el final. En cada prueba, ${rondas()===1?'un turno':rondas()+' turnos'} por persona y un candado {que abrir|que se abre en equipo}.${S.min!==45&&EXT().length?' Además, dos pruebas extra.':''}${S.min===0?' Se guarda después de cada pieza.':''}</p></div>
  ${b(S.on?'sala':'historia',S.on?'Volver a la sala':'Abrir la puerta','si','style="min-height:58px;padding:0 32px;font-size:1.1rem"')}</div></div></section>`},
  historia:()=>`<section class="lee"><div class="col"><h2>${S.pl.some(p=>p.c>4)?av().t:'Léelo en voz alta'}</h2><p class="cuento">${av().intro}</p><p class="claro">Antes de entrar, {dobla|doblad} el folio en cuatro: una casilla para cada pieza.</p><div>${b('sala','Entrar en '+av().lugar,'sol')}</div></div></section>`,
  capitulo:()=>{const h=hechas();return `<section class="lee"><div class="col"><h1>En el capítulo anterior…</h1><p class="cuento">${h===1?'{Encontraste|Encontrasteis} esta pieza.':h?`{Encontraste|Encontrasteis} estas ${h} piezas.`:av().ant} {¿Me cuentas|¿Quién cuenta} qué pasó?</p><div class="fila">${PRI().map(k=>`<span class="hueco ${S.done[k]?'ll':''}" style="width:84px;height:84px;padding:12px">${S.done[k]?pz(av().tests[k].pz):''}</span>`).join('')}</div><div class="fila">${b('sala','Entrar en '+av().lugar,'sol')}${b('prep','Cambiar participantes')}</div></div></section>`},
@@ -112,14 +118,14 @@ const V={
  <div class="pie"><div class="fila" style="gap:18px">${solo()?`<span class="j">${ficha(0)}<b ${neg}>${h===4?'Ya tienes las cuatro piezas':'Busca las cuatro piezas'}</b></span>`:S.pl.map((p,i)=>`<span class="j">${ficha(i)}<b ${neg}>${pp[(i+S.rot)%S.pl.length]}</b></span>`).join('')}</div>
  <div class="fila" role="img" aria-label="${h} de 4 piezas">${PRI().map(k=>`<span class="hueco ${S.done[k]?'ll':''}" style="padding:7px">${S.done[k]?pz(a.tests[k].pz):''}</span>`).join('')}</div>
  <div class="fila">${solo()?'':b('rota','Cambiar turno')}${b('pausa','Guardar y salir')}</div></div></section>`},
- prueba:()=>{const k=S.cur.k,ts=turnos(),g=ts[S.cur.i],r=reto(k,g),v=r.vis,paso=r.pasos?.[U.paso],h=U.h;
- const con=paso?paso[0]:r.con, sol=paso?paso[1].map(i=>NOMLL[i]).join(paso[2]==='orden'?' y después ':' y ')+'.':r.sol, para=r.para||S.av==='faro'&&(k==='catalejo'||k==='cuaderno'&&g.v!=='A');
- return `<section class="prueba" style="--fondo:${FONDO[S.av]||av().col}"><header>${b('salir','‹ La sala')}<span class="turno">${fichas(g.ids,38)}${g.ids.length>1?`Turno compartido: ${nombres(g.ids)}`:'Te toca'}<span class="peq" style="color:var(--ink)">${av().tests[k].t}, turno ${S.cur.i+1} de ${ts.length}</span></span></header>
+ prueba:()=>{const k=S.cur.k,ts=turnos(),g=ts[S.cur.i],r=reto(k,g),v=r.vis,paso=r.pasos?.[U.paso],se=v.t==='serie'&&v.pasos[U.paso],h=U.h;
+ const con=se?se.con:paso?paso[0]:r.con, sol=se?se.sol:paso?paso[1].map(i=>NOMLL[i]).join(paso[2]==='orden'?' y después ':' y ')+'.':r.sol, para=se&&se.para!=null?se.para:r.para||g&&S.av==='faro'&&(k==='catalejo'||k==='cuaderno'&&g.v!=='A');
+ return `<section class="prueba" style="--fondo:${FONDO[S.av]||av().col}"><header>${b('salir','‹ La sala')}<span class="turno">${!g?`${fichas(S.pl.map((_,i)=>i),32)}{El candado|Reto de equipo}`:fichas(g.ids,38)+(g.ids.length>1?`Turno compartido: ${nombres(g.ids)}`:'Te toca')}<span class="peq" style="color:var(--ink)">${av().tests[k].t}, ${g?`turno ${S.cur.i+1} de ${ts.length}`:'último paso'}</span></span></header>
  <div class="juego"><h1>${r.ti}</h1>${dibuja(r,v,paso,h)}<p class="aviso" aria-live="polite">${U.msg||''}</p></div>
  <div class="guia"><div class="fila entre"><p class="cons" style="flex:1 1 380px">${S.oc?'<span class="peq">Texto oculto para que no se lea.</span>':`<b ${neg}>${paso?`Orden ${U.paso+1} de ${r.pasos.length}. `:''}${para?'Para ti:':'Dilo en voz alta:'}</b> ${con}`}</p>${b('oculta',S.oc?'Ver texto':'Ocultar texto')}</div>
  ${h&&!S.oc?`<p class="ay"><b ${neg}>Ayuda ${h}:</b> ${h===3?'Das tú el modelo completo y lo repite.':r.ay[h-1]}</p>`:''}${U.sol&&!S.oc?`<p class="ay"><b ${neg}>Solución:</b> ${sol}</p>`:''}
  <div class="fila entre"><div class="fila">${b('ayuda',h<3?`Ayuda ${h+1}`:'Ya están las 3 ayudas','',h>2?'disabled':'')}${b('sol',U.sol?'Ocultar solución':'Ver solución')}${paso&&U.ok&&U.paso<r.pasos.length-1?b('paso','Siguiente orden','sol'):''}</div>
- <div class="fila">${b('res:c','Conseguido','si')}${b('res:a','Con ayuda','si')}${b('repite','Repetir')}${b('res:s','Saltar turno')}</div></div></div></section>`},
+ <div class="fila">${g?b('res:c','Conseguido','si')+b('res:a','Con ayuda','si')+b('repite','Repetir')+b('res:s','Saltar turno'):U.ok&&!(se&&U.paso<v.pasos.length-1)?b('abierto','Recoger la pieza','sol'):b('repite','Repetir')+b('abierto','Abrir igualmente')}</div></div></div></section>`},
  pieza:()=>{const x=av().tests[S.cur.k];return `<section class="lee"><div class="col" style="align-items:center;text-align:center"><span class="hueco ll gr" style="width:180px;height:180px;padding:24px;border-radius:40px">${x.extra?'<svg viewBox="0 0 60 60"><path d="M34 2L12 34h15l-4 24 24-34H31z" fill="#fff" stroke="#12484d" stroke-width="4" stroke-linejoin="round"/></svg>':pz(x.pz)}</span><h1>${x.extra?'¡Una chispa!':`Pieza conseguida: ${av().pz[x.pz][0]}`}</h1><p class="cuento">${x.extra?'Servirá de ayuda en la prueba final.':'{Dibújala|Dibujadla} en una casilla del folio.'}</p>${b('trasPieza','Volver a la sala','sol')}</div></section>`},
  lampara:()=>{const f=fin(),ch=EXT().filter(k=>S.done[k]).length-S.chU,quien=reparto();
  const pieza=(p,a,i)=>`<button type="button" class="hueco ll" data-a="${a}" aria-label="${i!=null?`Casilla ${i+1}: `:''}${av().pz[p][0]}">${f.largo?`<b>${i!=null?i+1+'.':''}</b><span>${f.tx?.[p]||av().pz[p][2]}</span>`:pz(p)}</button>`;
@@ -132,7 +138,7 @@ const V={
  <p class="aviso" aria-live="polite">${U.msg||(f.sos?'{Toca|Tocad} a la persona que cumple las tres pistas.':'{Toca|Tocad} una pieza para ponerla en la primera casilla libre.')}</p></div>
  <div class="guia"><div class="fila entre"><p class="cons" style="flex:1 1 300px">${U.sol?`<b ${neg}>Solución:</b> ${sol}`:U.h?`<b ${neg}>Ayuda ${U.h}:</b> ${ay[U.h-1]}`:'{Dile tu pista cuando te la pida.|Las tres pistas hacen falta. Nadie puede resolverlo por su cuenta.}'}</p><div class="fila">${ch>0?b('chispa',`Usar una chispa (${ch})`,'sol'):''}${b('ayuda',U.h<3?`Ayuda ${U.h+1}`:'Ya están las 3 ayudas','',U.h>2?'disabled':'')}${b('sol',U.sol?'Ocultar solución':'Ver solución')}</div></div></div></section>`},
  final:()=>`<section class="sala"><div class="esc lit">${av().room}</div><div class="pie"><div style="flex:1 1 440px"><h2>${av().ok}</h2><p style="font-size:1.1rem">${S.ver&&AVB[S.av].cierre||av().cierre}</p></div><div class="fila">${b('resumen','Resumen para la logopeda')}${b('nueva','Terminar','sol')}</div></div></section>`,
- resumen:()=>{const cu=s=>{const n=x=>[...s||''].filter(y=>y===x).length,l=[[n('c'),'conseguido'],[n('a'),'con ayuda'],[n('s'),'saltado']].filter(x=>x[0]);return l.map(([a,t])=>`${a} ${t}`).join(', ')||'Sin detalle'};return `<section class="prep"><div class="col"><h1>Cómo ha ido</h1><p class="peq">Turnos de cada persona. Se borra al terminar la partida. Lo recuperado con un código sale sin detalle.</p><div style="overflow-x:auto"><table><tr><th>Prueba</th>${S.pl.map((p,i)=>`<th>${FICHA[i][0]}</th>`).join('')}</tr>${TODAS().filter(k=>S.done[k]).map(k=>`<tr><td>${av().tests[k].t}</td>${S.pl.map((p,i)=>`<td>${cu(S.done[k][i])}</td>`).join('')}</tr>`).join('')}</table></div><div>${b('final','Volver','si')}</div></div></section>`}
+ resumen:()=>{const cu=s=>{const n=x=>[...s||''].filter(y=>y===x).length,l=[[n('c'),n('c')===1?'conseguido':'conseguidos'],[n('a'),'con ayuda'],[n('s'),n('s')===1?'saltado':'saltados']].filter(x=>x[0]);return l.map(([a,t])=>`${a} ${t}`).join(', ')||'Sin detalle'};return `<section class="prep"><div class="col"><h1>Cómo ha ido</h1><p style="font-size:1.15rem">Tiempo de juego: <b ${neg}>${minutos()}</b></p><p class="peq">Turnos de cada persona. Se borra al terminar la partida. Lo recuperado con un código sale sin detalle.</p><div style="overflow-x:auto"><table><tr><th>Prueba</th>${S.pl.map((p,i)=>`<th>${FICHA[i][0]}</th>`).join('')}</tr>${TODAS().filter(k=>S.done[k]).map(k=>`<tr><td>${av().tests[k].t}</td>${S.pl.map((p,i)=>`<td>${cu(S.done[k][i])}</td>`).join('')}</tr>`).join('')}</table></div><div>${b('final','Volver','si')}</div></div></section>`}
 };
 /* Quién lleva cada pista. Con una persona, la segunda la da la logopeda (-1) */
 function reparto(){const n=S.pl.length;if(n===1)return [0,-1,0];const ids=[...Array(n).keys()],l=ids.filter(i=>S.pl[i].c>0).pop()??n-1,r=ids.filter(i=>i!==l);return [r[0],r[r.length-1],l]}
@@ -144,7 +150,26 @@ const nombre=t=>t.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().
 const img=x=>{const k=nombre(x.k||x.n);return x.h.startsWith('<')||FALTAN.has(k)?x.h:`<img src="iconos/${k}.png" alt="" data-k="${k}" data-e="${x.h}">`};
 app.addEventListener('error',e=>{const t=e.target;if(t.dataset?.k){FALTAN.add(t.dataset.k);t.replaceWith(t.dataset.e)}},true);
 for(const k of['jirafa','tractor','girasol']){const i=new Image();i.onload=()=>{if(!creditos){creditos=true;if(S.scr==='biblio')pinta()}};i.src=`iconos/${k}.png`}
+const carta=(x,c='')=>`<div class="carta ${c}" role="img" aria-label="${x.n}">${img(x)}</div>`;
+const CAJAS={
+ serie:v=>{const p=v.pasos[U.paso],N=p.N||3,mas=U.paso<v.pasos.length-1,libre=p.ok==null;
+  return `<div class="puntos" role="img" aria-label="Ejercicio ${U.paso+1} de ${v.pasos.length}">${v.pasos.map((_,i)=>`<i class="${i<U.paso?'ya':i===U.paso?'es':''}"></i>`).join('')}</div>
+  ${p.q?`<p class="papel grande">${p.q}</p>`:''}${p.oral?`<p style="font-size:1.2rem">${p.oral}</p>`:''}
+  ${p.dib?`<div class="cartas">${U.tapa?p.dib.map(()=>'<div class="carta">?</div>').join(''):p.dib.map(x=>carta(x)).join('')}</div><div>${b('tapa',U.tapa?'Ver los dibujos':'Tapar los dibujos')}</div>`:''}
+  ${p.kim?`<div class="cartas kim ${p.kim.length===4?'c4':''}">${p.kim.map((x,i)=>U.tapa&&i===p.falta&&!U.ver?'<div class="carta">?</div>':carta(x,U.ver&&i===p.falta?'bien':'')).join('')}</div><div class="fila">${U.tapa?b('ver',U.ver?'Volver a esconder':'Enseñar el que falta'):b('tapa','Esconder uno','si')}</div>`:''}
+  ${p.rej?`<div class="rej" style="--n:${N}">${p.rej.map((x,i)=>x?`<button type="button" data-a="op:${i}" aria-label="${x.n}" class="${U.sel[0]===i?U.ok?'bien':'on':''}">${img(x)}</button>`:'<span></span>').join('')}</div>`:''}
+  ${p.op?`<div class="ops4">${p.op.map((x,i)=>b('op:'+i,x,U.sel[0]===i?U.ok?'bien':'on':'')).join('')}</div>`:''}
+  <div class="fila">${p.mod&&(U.ok||U.ver)?`<span class="modelo">${p.mod}</span>`:p.mod&&libre?b('ver','Ver la palabra'):''}${mas?U.ok||libre?b('paso','Siguiente','sol'):'':U.ok||libre?`<b ${neg}>Último de la serie.</b>`:''}</div>`},
+ codigo:v=>{const c=U.cod||=v.ok.map(()=>0);return `${v.x?`<p class="papel" style="font-size:1.25rem;padding:18px 26px">${v.x}</p>`:`<div class="campo">${v.cosas.map(o=>`<span style="left:${o.x}%;top:${o.y}%">${o.h}</span>`).join('')}</div>`}
+  <div class="cifras">${v.q.map((q,i)=>`<div><p>${q}</p><div class="fila">${b(`cif:${i}:-1`,'−','','aria-label="Uno menos"')}<b class="${U.ok?'bien':''}">${c[i]}</b>${b(`cif:${i}:1`,'+','','aria-label="Uno más"')}</div></div>`).join('')}${U.ok?'':b('abre_','Abrir','si')}</div>`},
+ parejas:v=>{const f=U.pares||=[];return `<div class="memo ${v.txt?'t':''}" style="--n:${v.N===8?4:v.txt?3:4}">${v.cs.map((c,i)=>{const h=f.includes(c.p),a=h||U.sel.includes(i);return `<button type="button" data-a="memo:${i}" class="${h?'bien':a?'on':'dorso'}" aria-label="${a?'':'Tarjeta tapada '+(i+1)}">${a?c.h:'?'}</button>`}).join('')}</div>`},
+ inicial:v=>{const l=U.le||=[];return `<div class="ini">${v.d.map(([h],i)=>`<div><span>${h}</span><button type="button" data-a="quitaL:${i}" class="${U.ok?'bien':''}" aria-label="Letra ${i+1}">${l[i]!=null?v.le[l[i]]:'&nbsp;'}</button></div>`).join('')}</div><div class="fila teclas">${v.le.map((x,i)=>b('ponL:'+i,x,'',l.includes(i)?'disabled':'')).join('')}</div>`},
+ sopa:v=>{const f=U.pares||=[],ce=new Set(f.flatMap(i=>v.pu[i].ix));return `<div class="sopaw"><div class="sopa" style="--n:${v.L}">${v.g.map((x,i)=>`<button type="button" data-a="celda:${i}" class="${ce.has(i)?'bien':''} ${U.sel[0]===i?'on':''}">${x}</button>`).join('')}</div><ul>${v.pu.map((p,i)=>`<li class="${f.includes(i)?'ya':''}">${p.w.toLowerCase()}</li>`).join('')}</ul></div>`},
+ cifrado:v=>{const m=U.map||={},L=[...new Set(Object.keys(v.cl).concat([...'AEIOSRNL']))].sort((a,b)=>a.localeCompare(b,'es'));return `<div class="clave">${Object.entries(v.cl).sort((a,b)=>a[0].localeCompare(b[0],'es')).map(([l,s])=>`<span>${s}<b>${v.oc.includes(l)&&!U.ok?'?':l}</b></span>`).join('')}</div>
+  <div class="cripto">${U.ok?`<p>${v.fr}</p>`:v.lim.split(' ').map(w=>`<span>${[...w].map(l=>{const s=v.cl[l];return `<button type="button" data-a="sim:${Object.keys(v.cl).indexOf(l)}" class="${U.sim===s?'on':''}" aria-label="Símbolo">${s}<b>${m[s]||'&nbsp;'}</b></button>`}).join('')}</span>`).join('')}</div>${U.ok?'':`<div class="fila teclas">${L.map(l=>b('letra:'+l,l,'',U.sim?'':'disabled')).join('')}</div>`}`}
+};
 function dibuja(r,v,paso,h){
+ if(CAJAS[v.t])return CAJAS[v.t](v);
  if(v.t==='cartas'){const ok=paso?paso[1]:v.ok,m=paso?paso[2]||'orden':v.m;let dim=[];
   if(paso&&h>1)dim=v.items.map((_,i)=>i).filter(i=>!ok.includes(i)).slice(0,2);
   return `<div class="cartas ${v.c4&&!v.txt?'c4':''}" ${v.txt&&v.c4?'style="grid-template-columns:repeat(2,minmax(0,1fr))"':''}>${v.items.map((x,i)=>{const p=U.sel.indexOf(i),on=p>=0;return `<button type="button" data-a="toca:${i}" aria-label="${x.n}" aria-pressed="${on}" class="carta ${v.txt?x.h.length<9?'txt corta':'txt':''} ${x.pq?'pq':''} ${m==='tacha'?on?'no':'':on?U.ok?'bien':'on':''} ${dim.includes(i)?'no':''}">${v.txt?x.h:img(x)}${on&&m==='orden'&&ok.length>1?`<b>${p+1}</b>`:''}</button>`}).join('')}</div>`}
@@ -193,8 +218,22 @@ const ACC={
   U.sel=U.sel.includes(i)?U.sel.filter(x=>x!==i):[...U.sel,i];
   if(ok&&U.sel.length===ok.length){const s=m==='conjunto'?[...U.sel].sort((a,b)=>a-b):U.sel;if(s.join()===ok.join()){U.ok=1;U.msg='¡Eso es!'}else{U.falla=1;U.msg='Casi. Vuelve a probar.'}}
   pinta()},
+ op:i=>{if(U.ok)return;U.sel=[+i];const p=act().vis.pasos[U.paso];if(p.ok===+i){U.ok=1;U.msg='¡Eso es!'}else U.msg='Casi. Vuelve a probar.';pinta()},
+ tapa:()=>{U.tapa=!U.tapa;pinta()},
+ cif:(i,d)=>{if(U.ok)return;U.cod[i]=(U.cod[i]+ +d+10)%10;U.msg='';pinta()},
+ abre_:()=>{const v=act().vis,n=v.ok.filter((x,i)=>x!==U.cod[i]).length;if(n)U.msg=n===1?'El candado no se abre: hay una cifra mal.':`El candado no se abre: hay ${n} cifras mal.`;else{U.ok=1;U.msg='¡Clic! El candado se abre.'}pinta()},
+ memo:i=>{i=+i;const v=act().vis;if(U.ok||U.pares.includes(v.cs[i].p))return;if(U.sel.length===2)U.sel=[];if(U.sel.includes(i))return;U.sel.push(i);U.msg='';
+  if(U.sel.length===2){const [a,c]=U.sel.map(x=>v.cs[x].p);if(a===c){U.pares.push(a);U.sel=[];if(U.pares.length===v.N){U.ok=1;U.msg='¡Todas las parejas! El candado se abre.'}else U.msg='¡Pareja! '+(v.txt?'Di una frase con esa expresión.':'¿Por qué van juntos?')}else U.msg='No son pareja. {Recuerda|Recordad} dónde estaban.'}pinta()},
+ ponL:i=>{if(U.ok)return;const v=act().vis,n=v.d.findIndex((_,x)=>U.le[x]==null);if(n<0)return;U.le[n]=+i;U.msg='';if(v.d.every((_,x)=>U.le[x]!=null)){if(v.d.map((_,x)=>v.le[U.le[x]]).join('')===v.w){U.ok=1;U.msg='¡Esa es la palabra! El candado se abre.'}else U.msg='Todavía no. Di otra vez el nombre de cada dibujo.'}pinta()},
+ quitaL:i=>{if(U.ok)return;U.le[i]=null;U.msg='';pinta()},
+ celda:i=>{i=+i;if(U.ok)return;const v=act().vis;if(!U.sel.length){U.sel=[i];U.msg='Ahora toca la última letra.';return pinta()}const a=U.sel[0],k=v.pu.findIndex(p=>{const x=p.ix[0],y=p.ix[p.ix.length-1];return x===a&&y===i||x===i&&y===a});U.sel=[];
+  if(k<0)U.msg=a===i?'':'Ahí no hay ninguna palabra de la lista.';else if(!U.pares.includes(k)){U.pares.push(k);U.msg=`¡${v.pu[k].w.toLowerCase()}!`;if(U.pares.length===v.pu.length){U.ok=1;U.msg='¡Todas las palabras! El candado se abre.'}}pinta()},
+ sim:i=>{const v=act().vis;U.sim=Object.values(v.cl)[+i];U.msg='Elige la letra de ese símbolo.';pinta()},
+ letra:l=>{const v=act().vis,E=Object.entries(v.cl);U.map[U.sim]=l;U.msg='';if(E.every(([,s])=>U.map[s])){const n=E.filter(([x,s])=>U.map[s]!==x).length;if(n)U.msg=n===1?'Hay una letra mal.':`Hay ${n} letras mal.`;else{U.ok=1;U.msg='¡Mensaje descifrado! El candado se abre.'}}
+  const o=[...v.lim.replace(/ /g,'')].map(x=>v.cl[x]);U.sim=o.find(s=>!U.map[s])||null;pinta()},
+ abierto:()=>{S.done[S.cur.k]=S.pl.map((_,i)=>S.cur.r[i]);ve('pieza')},
  sitio:i=>{i=+i;if(U.ok)return;U.sel=U.sel.includes(i)?U.sel.filter(x=>x!==i):[...U.sel,i];U.msg='';const v=act().vis;if(U.sel.includes(v.ok??1))U.msg='Repasa las pistas: ese sitio sí podría ser.';else if(U.sel.length===3){U.ok=1;U.msg=v.m||'¡La pieza estaba en el estante!'}pinta()},
- res:x=>{const ts=turnos();ts[S.cur.i].ids.forEach(i=>S.cur.r[i]=(S.cur.r[i]||'')+x);if(S.cur.i<ts.length-1){S.cur.i++;S.rot=(S.rot+S.pl.length-1)%S.pl.length;ve('prueba')}else{S.done[S.cur.k]=S.pl.map((_,i)=>S.cur.r[i]);ve('pieza')}},
+ res:x=>{const ts=turnos();ts[S.cur.i].ids.forEach(i=>S.cur.r[i]=(S.cur.r[i]||'')+x);{S.cur.i++;S.rot=(S.rot+S.pl.length-1)%S.pl.length;ve('prueba')}},
  trasPieza:()=>{const x=av().tests[S.cur.k].extra;S.cur=null;ve('sala');if(!x&&hechas()===4&&!S.fin.length)pregunta('{Ya tienes|Tenéis} las cuatro piezas','<p>Queda la prueba final.</p>',b('irLampara','Ir a la prueba final','si')+b('cierra','Seguir mirando'))},
  lampara:()=>{const f=4-hechas();f?pregunta(fin().obj,`<p style="font-size:1.15rem">Todavía ${f===1?'falta una pieza':`faltan ${f} piezas`}. {Busca|Buscad} por la sala.</p>`,b('cierra','Seguir mirando','si')):ve('lampara')},
  irLampara:()=>{dlg.close();ve('lampara')},
@@ -209,7 +248,7 @@ function traza(){const t=$('#trazo');if(t)t.setAttribute('points',(U.tr||[]).map
 function pinta(){
  const a=document.activeElement?.dataset?.a||document.activeElement?.id;
  document.documentElement.style.fontSize=['100%','112.5%','125%'][S.z];
- if(S.cur&&S.cur.i>=turnos().length)S.cur.i=0;
+ if(S.cur&&S.cur.i>turnos().length)S.cur.i=0;
  if((S.scr==='prueba'||S.scr==='pieza')&&!S.cur)S.scr='sala';
  app.innerHTML=tx((V[S.scr]||V.biblio)());traza();guarda();
  if(a)[...app.querySelectorAll('button,select')].find(e=>e.dataset.a===a||e.id===a)?.focus({preventScroll:true});
